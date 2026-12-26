@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Room Partner Hisab</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f4f6fb}
+*{box-sizing:border-box}body{margin:0;padding:20px}.wrap{max-width:760px;margin:auto}
+header{padding:22px;border-radius:20px;background:#172b4d;color:white;margin-bottom:16px}
+h1{margin:0 0 6px;font-size:26px}.sub{opacity:.8;font-size:14px}
+.card{background:white;border:1px solid #e4e8f0;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 4px 16px #172b4d0a}
+h2{font-size:18px;margin:0 0 14px}label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px}
+input,select{width:100%;padding:12px;border:1px solid #d6dce8;border-radius:10px;font:inherit;background:white}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+button{border:0;border-radius:10px;padding:12px 15px;font-weight:700;font-size:14px;cursor:pointer}
+.primary{background:#2457d6;color:white;width:100%;margin-top:12px}.wa{background:#16834b;color:white}.delete{background:#fff0f0;color:#b42318;padding:7px 10px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#f2f5fb;border-radius:12px;padding:14px}.stat small{color:#65718a}.stat strong{display:block;font-size:23px;margin-top:4px}
+.person{background:#f7f8fc;padding:13px;border-radius:12px;margin:9px 0;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.person small,.muted{color:#65718a;font-size:12px}.history-row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #edf0f5}
+.notice{font-size:12px;color:#65718a;line-height:1.5}.error{color:#b42318;font-size:13px}
+@media(max-width:560px){body{padding:12px}.grid{grid-template-columns:1fr}.person{align-items:flex-start}}
+</style>
+</head>
+<body><main class="wrap">
+<header><h1>🏠 Room Partner Hisab</h1><div class="sub">Teen roommates · Kharch ka barabar hisaab</div></header>
+<section class="card"><h2>👥 Roommates ki details</h2><div class="grid" id="friends"></div><button class="primary" id="saveFriends">Details save karein</button></section>
+<section class="card"><h2>➕ Naya kharcha</h2>
+<label>Saaman / kharche ka naam</label><input id="item" placeholder="Jaise: doodh, sabzi, kirana">
+<label>Kisne paise diye?</label><select id="payer"></select>
+<label>Total amount (₹)</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="Jaise: 150">
+<button class="primary" id="add">Kharcha jodein</button><p class="error" id="error" aria-live="polite"></p></section>
+<section class="card"><h2>📊 Teenon ka hisaab</h2><div class="stats"><div class="stat"><small>Total kharcha</small><strong id="total">₹0.00</strong></div><div class="stat"><small>Har ek ka hissa</small><strong id="share">₹0.00</strong></div></div><div id="balances"></div><p class="notice">Positive balance = paise milne hain. Negative balance = paise dene hain.</p></section>
+<section class="card"><h2>🧾 Kharchon ki list</h2><div id="history" class="muted">Abhi koi kharcha nahi hai.</div><button class="primary" id="shareAll">WhatsApp par poora hisaab share karein</button><button class="delete" id="clear" style="width:100%;margin-top:9px">Saara hisaab mitaayein</button></section>
+<p class="notice">Data is browser/device mein save hota hai. Static GitHub Pages website par alag-alag phones ka data apne-aap sync nahi hota. Sabko ek shared live hisaab dikhane ke liye baad mein online database jodna hoga. WhatsApp message khulne ke baad Send dabana hoga.</p>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const key='roomPartnerHisab_v1';
+let state={friends:[{name:'Dost 1',phone:''},{name:'Dost 2',phone:''},{name:'Dost 3',phone:''}],expenses:[]};
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&Array.isArray(saved.friends)&&Array.isArray(saved.expenses))state=saved}catch(e){}
+const money=n=>'₹'+n.toFixed(2);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function persist(){localStorage.setItem(key,JSON.stringify(state))}
+function balances(){let paid=[0,0,0],total=0;state.expenses.forEach(e=>{paid[e.payer]+=e.amount;total+=e.amount});let share=total/3;return{paid,total,share,net:paid.map(x=>x-share)}}
+function draw(){
+$('friends').innerHTML=state.friends.map((f,i)=>`<div><label>Roommate ${i+1} ka naam</label><input data-name="${i}" value="${esc(f.name)}" placeholder="Naam"><label>WhatsApp number</label><input data-phone="${i}" value="${esc(f.phone)}" type="tel" placeholder="91XXXXXXXXXX"></div>`).join('');
+$('payer').innerHTML=state.friends.map((f,i)=>`<option value="${i}">${esc(f.name||'Dost '+(i+1))}</option>`).join('');
+let b=balances();$('total').textContent=money(b.total);$('share').textContent=money(b.share);
+$('balances').innerHTML=state.friends.map((f,i)=>`<div class="person"><div><b>${esc(f.name)}</b><br><small>Diye: ${money(b.paid[i])} · Hissa: ${money(b.share)}</small></div><div style="text-align:right"><b>${b.net[i]>=0?'Milne hain ':'Dene hain '}${money(Math.abs(b.net[i]))}</b><br><button class="wa" data-wa="${i}">WhatsApp</button></div></div>`).join('');
+$('history').innerHTML=state.expenses.length?state.expenses.map((e,i)=>`<div class="history-row"><div><b>${esc(e.item)}</b><br><span class="muted">${esc(state.friends[e.payer].name)} ne diye</span></div><div style="text-align:right"><b>${money(e.amount)}</b><br><button class="delete" data-del="${i}">Hataayein</button></div></div>`).join(''):'Abhi koi kharcha nahi hai.';
+document.querySelectorAll('[data-wa]').forEach(btn=>btn.onclick=()=>sendOne(+btn.dataset.wa));
+document.querySelectorAll('[data-del]').forEach(btn=>btn.onclick=()=>{state.expenses.splice(+btn.dataset.del,1);persist();draw()});
+}
+function sendOne(i){let phone=state.friends[i].phone.replace(/\D/g,'');if(phone.length<10){$('error').textContent='Pehle sahi WhatsApp number save karein.';return}let b=balances(),n=b.net[i],msg=`Room Partner Hisab\nNamaste ${state.friends[i].name}!\nTotal kharcha: ${money(b.total)}\nAapka hissa: ${money(b.share)}\nAapka balance: ${n>=0?'Aapko milne hain ':'Aapko dene hain '}${money(Math.abs(n))}`;window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank')}
+$('saveFriends').onclick=()=>{for(let i=0;i<3;i++){state.friends[i].name=document.querySelector(`[data-name="${i}"]`).value.trim()||'Dost '+(i+1);state.friends[i].phone=document.querySelector(`[data-phone="${i}"]`).value.trim()}persist();draw();$('error').textContent='Details save ho gayi.'};
+$('add').onclick=()=>{let item=$('item').value.trim(),amount=Number($('amount').value),payer=Number($('payer').value);if(!item||!Number.isFinite(amount)||amount<=0){$('error').textContent='Naam aur sahi amount bharein.';return}state.expenses.push({item,amount,payer});persist();$('item').value='';$('amount').value='';$('error').textContent='Kharcha add ho gaya.';draw()};
+$('clear').onclick=()=>{if(confirm('Kya saara kharcha delete karna hai?')){state.expenses=[];persist();draw()}};
+$('shareAll').onclick=()=>{let b=balances(),msg='Room Partner Hisab\\nTotal: '+money(b.total)+'\\nHar ek ka hissa: '+money(b.share)+'\\n'+state.friends.map((f,i)=>f.name+': '+(b.net[i]>=0?'lene hain ':'dene hain ')+money(Math.abs(b.net[i]))).join('\\n');window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank')};
+draw();
+})();
+</script></body></html>
